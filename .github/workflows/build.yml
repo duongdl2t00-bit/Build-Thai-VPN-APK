@@ -68,7 +68,8 @@ jobs:
                   status.setGravity(android.view.Gravity.CENTER);
                   status.setText("Chưa kết nối");
                   button = new Button(this);
-                  button.setText("CONNECT");
+                  paint("CONNECT", 0xFF616161);
+                  button.setTextColor(0xFFFFFFFF);
                   button.setTextSize(24);
                   button.setOnClickListener(v -> { if (active) stop("Đã ngắt kết nối"); else start(); });
                   box.addView(status);
@@ -100,7 +101,7 @@ jobs:
 
               private void fetch() {
                   active = true;
-                  button.setText("NGẮT KẾT NỐI");
+                  paint("ĐANG KẾT NỐI... (bấm để hủy)", 0xFFEF6C00);
                   status.setText("Đang tìm server Thái Lan...");
                   new Thread(() -> {
                       List<String[]> found = new ArrayList<>();
@@ -147,6 +148,7 @@ jobs:
                       p.mProfileCreator = getPackageName();
                       p.mDataCiphers = "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305:AES-128-CBC";
                       p.mTlSCertProfile = "legacy";
+                      getPreferences(MODE_PRIVATE).edit().putString("ip", f[1]).apply();
                       ProfileManager.setTemporaryProfile(this, p);
                       VPNLaunchHelper.startOpenVpn(p, getApplicationContext(), "thaivpn", true);
                       ui.removeCallbacks(timeout);
@@ -162,8 +164,13 @@ jobs:
                   connected = false;
                   ui.removeCallbacks(timeout);
                   try { if (service != null) service.stopVPN(false); } catch (Exception ignored) { }
-                  button.setText("CONNECT");
+                  paint("CONNECT", 0xFF616161);
                   status.setText(message);
+              }
+
+              private void paint(String text, int color) {
+                  button.setText(text);
+                  button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
               }
 
               @Override public void updateState(String state, String msg, int res, ConnectionStatus level, Intent intent) {
@@ -172,8 +179,8 @@ jobs:
                           active = true;
                           connected = true;
                           ui.removeCallbacks(timeout);
-                          button.setText("NGẮT KẾT NỐI");
-                          status.setText("Đã kết nối Thái Lan");
+                          paint("ĐÃ KẾT NỐI - bấm để ngắt", 0xFF2E7D32);
+                          status.setText("Đã kết nối Thái Lan\nIP server: " + getPreferences(MODE_PRIVATE).getString("ip", "không rõ"));
                       } else if (connected && level == ConnectionStatus.LEVEL_NOTCONNECTED) {
                           stop("Mất kết nối");
                       }
