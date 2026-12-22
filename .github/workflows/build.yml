@@ -181,10 +181,24 @@ jobs:
                           ui.removeCallbacks(timeout);
                           paint("ĐÃ KẾT NỐI - bấm để ngắt", 0xFF2E7D32);
                           status.setText("Đã kết nối Thái Lan\nIP server: " + getPreferences(MODE_PRIVATE).getString("ip", "không rõ"));
-                      } else if (connected && level == ConnectionStatus.LEVEL_NOTCONNECTED) {
-                          stop("Mất kết nối");
+                      } else if (active && connected && level != ConnectionStatus.LEVEL_NONETWORK
+                              && level != ConnectionStatus.LEVEL_VPNPAUSED) {
+                          switchServer();
                       }
                   });
+              }
+
+              private void switchServer() {
+                  if (VpnService.prepare(this) != null) { stop("Đã mất quyền VPN"); return; }
+                  connected = false;
+                  paint("ĐANG CHUYỂN SERVER... (bấm để hủy)", 0xFFEF6C00);
+                  if (index + 1 < servers.size()) {
+                      index++;
+                      connectNext();
+                  } else {
+                      try { if (service != null) service.stopVPN(false); } catch (Exception ignored) { }
+                      ui.postDelayed(() -> { if (active && !connected) fetch(); }, 2000);
+                  }
               }
 
               @Override public void setConnectedVPN(String uuid) { }
