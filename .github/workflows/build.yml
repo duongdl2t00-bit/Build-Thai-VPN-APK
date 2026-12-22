@@ -1,5 +1,6 @@
 name: Build Thai VPN APK
 on:
+  push:
   workflow_dispatch:
 
 jobs:
